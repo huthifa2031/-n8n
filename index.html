@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة الأتمتة بالذكاء الاصطناعي - شريحة تفاعلية</title>
+
+  <!-- Google Fonts: Cairo for Arabic & Plus Jakarta Sans for English technical terms -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-backdrop: #0f172a;
+      --slide-bg: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border-subtle: #e2e8f0;
+
+      /* Semantic Accent Colors */
+      --accent-agent: #0d9488;
+      --accent-agent-bg: #f0fdfa;
+      --accent-trigger: #059669;
+      --accent-trigger-bg: #ecfdf5;
+      --accent-action: #2563eb;
+      --accent-action-bg: #eff6ff;
+      --accent-memory: #7c3aed;
+      --accent-memory-bg: #f5f3ff;
+      --accent-tools: #d97706;
+      --accent-tools-bg: #fffbeb;
+      --accent-llm: #4f46e5;
+      --accent-llm-bg: #eef2ff;
+      --accent-api: #4338ca;
+      --accent-api-bg: #eef2ff;
+      --accent-cred: #3730a3;
+      --accent-cred-bg: #eef2ff;
+      --accent-workflow: #0f766e;
+      --accent-workflow-bg: #f0fdfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0f172a 100%);
+      font-family: 'Cairo', sans-serif;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Responsive 16:9 Viewport Wrapper */
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Fixed 1280x720 Presentation Stage scaled cleanly */
+    #slide-stage {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      background-color: var(--slide-bg);
+      background-image: radial-gradient(#cbd5e1 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+      border-radius: 16px;
+      box-shadow: 0 28px 80px rgba(2, 6, 23, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      transform-origin: center center;
+      direction: ltr; /* Coordinate system LTR for exact positioning; Arabic text inside cards uses dir="rtl" */
+    }
+
+    /* Top Slide Header */
+    .slide-header {
+      position: absolute;
+      top: 18px;
+      left: 42px;
+      right: 42px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      direction: rtl;
+      z-index: 20;
+    }
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-accent-bar {
+      width: 5px;
+      height: 36px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #0d9488 0%, #4f46e5 100%);
+    }
+
+    .slide-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .slide-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #14b8a6;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+    }
+
+    /* Main SVG Layer for Workflow Frame & Arrows */
+    #diagram-svg {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Animated SVG Paths */
+    .arrow-path {
+      fill: none;
+      stroke-width: 2.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      transition: opacity 0.25s ease, stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .arrow-path.visible {
+      opacity: 1;
+      stroke-dashoffset: 0 !important;
+    }
+
+    .arrow-path.dimmed {
+      opacity: 0.32;
+    }
+
+    /* Workflow Enclosing Frame */
+    #workflow-frame-rect {
+      fill: rgba(240, 253, 250, 0.28);
+      stroke: #0f766e;
+      stroke-width: 2.5;
+      stroke-dasharray: 3600;
+      stroke-dashoffset: 3600;
+      opacity: 0;
+      transition: stroke-dashoffset 1.05s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+
+    #workflow-frame-rect.visible {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+
+    #workflow-frame-rect.dimmed {
+      opacity: 0.45;
+    }
+
+    /* Central Car Interactive Container */
+    #car-container {
+      position: absolute;
+      left: 425px;
+      top: 294px;
+      width: 250px;
+      height: 142px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 15;
+      border-radius: 28px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #car-container:hover {
+      transform: translateY(-3px) scale(1.025);
+    }
+
+    #car-container:active {
+      transform: scale(0.98);
+    }
+
+    /* Gentle inviting pulse ring behind the car before reveal */
+    .car-pulse-ring {
+      position: absolute;
+      width: 224px;
+      height: 122px;
+      border-radius: 999px;
+      border: 2px solid rgba(20, 184, 166, 0.45);
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.1) 0%, rgba(20, 184, 166, 0) 72%);
+      animation: carPulse 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    #car-container.revealed .car-pulse-ring {
+      animation: none;
+      opacity: 0;
+    }
+
+    #car-container.focused .car-svg-el {
+      filter: drop-shadow(0 12px 24px rgba(13, 148, 136, 0.32));
+    }
+
+    @keyframes carPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.55; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .car-svg-el {
+      width: 226px;
+      height: auto;
+      filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.14));
+      transition: filter 0.3s ease;
+    }
+
+    .car-click-hint {
+      position: absolute;
+      bottom: -8px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      direction: rtl;
+    }
+
+    #car-container:hover .car-click-hint {
+      opacity: 0.92;
+      transform: translateY(0);
+    }
+
+    /* Subtle radar wave on car roof */
+    .radar-wave {
+      transform-origin: 128px 24px;
+      animation: radarPing 2.4s ease-out infinite;
+    }
+
+    @keyframes radarPing {
+      0% { opacity: 0.85; transform: scale(0.8); }
+      100% { opacity: 0; transform: scale(1.7); }
+    }
+
+    /* Concept Slot (holds both the hotspot button and the revealed card) */
+    .concept-slot {
+      position: absolute;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Minimal Interactive Hotspot Pill/Dot */
+    .hotspot-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px dashed #cbd5e1;
+      color: #64748b;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      backdrop-filter: blur(4px);
+    }
+
+    .hotspot-btn:hover {
+      border-style: solid;
+      border-color: var(--slot-accent, #0d9488);
+      color: var(--slot-accent, #0d9488);
+      background: #ffffff;
+      transform: scale(1.06);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+    }
+
+    .hotspot-plus {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+      transition: all 0.2s ease;
+    }
+
+    .hotspot-btn:hover .hotspot-plus {
+      background: var(--slot-accent, #0d9488);
+      color: #ffffff;
+    }
+
+    .hotspot-hint {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.48;
+      transition: opacity 0.2s ease;
+    }
+
+    .hotspot-btn:hover .hotspot-hint {
+      opacity: 1;
+    }
+
+    .concept-slot.revealed .hotspot-btn {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.75);
+      position: absolute;
+    }
+
+    /* Concept Definition Card */
+    .concept-card {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+      padding: 11px 14px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.03);
+      cursor: pointer;
+      position: relative;
+      opacity: 0;
+      transform: scale(0.86) translateY(8px);
+      pointer-events: none;
+      transition:
+        opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+      direction: rtl;
+    }
+
+    .concept-slot.revealed .concept-card {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .concept-slot.revealed .concept-card:hover {
+      border-color: var(--slot-accent);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.11);
+    }
+
+    /* Spotlight Focus State */
+    .concept-slot.focused .concept-card {
+      border-color: var(--slot-accent);
+      box-shadow: 0 0 0 4px var(--slot-ring), 0 16px 36px rgba(15, 23, 42, 0.14);
+      transform: scale(1.03);
+      z-index: 25;
+    }
+
+    .concept-slot.dimmed .concept-card {
+      opacity: 0.62;
+      filter: saturate(0.85);
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      direction: ltr;
+    }
+
+    .card-en-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .card-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--slot-bg);
+      color: var(--slot-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-en-term {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slot-accent);
+      letter-spacing: -0.01em;
+    }
+
+    .card-ar-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      background: #f8fafc;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid #f1f5f9;
+      direction: rtl;
+    }
+
+    .card-desc {
+      font-size: 12.2px;
+      font-weight: 600;
+      color: #475569;
+      line-height: 1.48;
+      text-align: right;
+    }
+
+    /* Discreet Hide Button on Card Hover */
+    .card-hide-btn {
+      position: absolute;
+      top: -8px;
+      left: -8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+
+    .concept-card:hover .card-hide-btn {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .card-hide-btn:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+
+    /* Workflow Bottom Card Variant (Horizontal compact) */
+    #slot-workflow .concept-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 18px;
+      border-width: 2px;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+    }
+
+    #slot-workflow .card-top-row {
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    #slot-workflow .card-desc {
+      font-size: 12.8px;
+    }
+
+    /* Floating Presentation Control Bar (Bottom-Left, outside Workflow frame) */
+    .control-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 42px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(8px);
+      direction: rtl;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #334155;
+      font-family: 'Cairo', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .ctrl-btn.primary {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: #1e293b;
+    }
+
+    .ctrl-divider {
+      width: 1px;
+      height: 18px;
+      background: #e2e8f0;
+      margin: 0 2px;
+    }
+
+    .step-counter {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0d9488;
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      padding: 3px 9px;
+      border-radius: 7px;
+      min-width: 48px;
+      text-align: center;
+      direction: ltr;
+    }
+
+    /* Keyboard shortcut hint on bottom right */
+    .kbd-hint {
+      position: absolute;
+      bottom: 20px;
+      right: 42px;
+      z-index: 20;
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      direction: rtl;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kbd-key {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="slide-stage" role="application" aria-label="شريحة تفاعلية لمنظومة الأتمتة بالذكاء الاصطناعي">
+
+      <!-- Top Header -->
+      <header class="slide-header">
+        <div class="header-title-group">
+          <div class="header-accent-bar"></div>
+          <h1 class="slide-title">منظومة الأتمتة بالذكاء الاصطناعي</h1>
+        </div>
+        <div class="slide-badge">
+          <span class="badge-dot"></span>
+          <span>مثال السيارة ذاتية القيادة • شريحة تفاعلية للعرض</span>
+        </div>
+      </header>
+
+      <!-- SVG Layer: Workflow Frame & All Connecting Arrows -->
+      <svg id="diagram-svg" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Arrowhead Markers per Accent Color -->
+          <marker id="head-agent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#0d9488" />
+          </marker>
+          <marker id="head-trigger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#059669" />
+          </marker>
+          <marker id="head-action" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#2563eb" />
+          </marker>
+          <marker id="head-memory" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#7c3aed" />
+          </marker>
+          <marker id="head-tools" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#d97706" />
+          </marker>
+          <marker id="head-llm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#4f46e5" />
+          </marker>
+          <marker id="head-api" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#4338ca" />
+          </marker>
+          <marker id="head-cred" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 8.5 5 L 0 8.8 z" fill="#3730a3" />
+          </marker>
+        </defs>
+
+        <!-- Workflow Enclosing Rounded Frame -->
+        <rect id="workflow-frame-rect" x="42" y="88" width="1196" height="534" rx="30" ry="30" />
+
+        <!-- 1. Car -> AI Agent (Downward) -->
+        <path id="arrow-agent" class="arrow-path" d="M 550 434 L 550 484" stroke="#0d9488" marker-end="url(#head-agent)" />
+
+        <!-- 2. Trigger -> Car (Horizontal Right) -->
+        <path id="arrow-trigger" class="arrow-path" d="M 294 365 L 420 365" stroke="#059669" marker-end="url(#head-trigger)" />
+
+        <!-- 3. Car -> Action (Horizontal Right) -->
+        <path id="arrow-action" class="arrow-path" d="M 678 380 L 908 396" stroke="#2563eb" marker-end="url(#head-action)" />
+
+        <!-- 4. Car -> Memory (Top-Left Angled) -->
+        <path id="arrow-memory" class="arrow-path" d="M 468 310 Q 418 264 358 225" stroke="#7c3aed" marker-end="url(#head-memory)" />
+
+        <!-- 5. Car -> Tools (Top-Center Upward) -->
+        <path id="arrow-tools" class="arrow-path" d="M 550 294 L 550 218" stroke="#d97706" marker-end="url(#head-tools)" />
+
+        <!-- 6. Car -> LLM (Top-Right Angled) -->
+        <path id="arrow-llm" class="arrow-path" d="M 626 312 Q 674 268 726 238" stroke="#4f46e5" marker-end="url(#head-llm)" />
+
+        <!-- 7. LLM -> API (Upper Branch Right) -->
+        <path id="arrow-api" class="arrow-path" d="M 946 172 Q 972 162 994 156" stroke="#4338ca" marker-end="url(#head-api)" />
+
+        <!-- 8. LLM -> Credentials (Lower Branch Right) -->
+        <path id="arrow-credentials" class="arrow-path" d="M 946 204 Q 972 230 994 252" stroke="#3730a3" marker-end="url(#head-cred)" />
+      </svg>
+
+      <!-- Center: Custom Flat-Vector Teal Self-Driving Car -->
+      <div id="car-container" title="اضغط على السيارة لإظهار الوكيل الذكي (AI Agent)" onclick="handleCarClick()">
+        <div class="car-pulse-ring"></div>
+        <svg class="car-svg-el" viewBox="0 0 260 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Ground Shadow -->
+          <ellipse cx="130" cy="126" rx="102" ry="9" fill="#0f172a" fill-opacity="0.1" />
+
+          <!-- Autonomous Roof Sensor / LiDAR Pod + Subtle Radar Waves -->
+          <circle class="radar-wave" cx="128" cy="24" r="10" stroke="#14b8a6" stroke-width="2" fill="none" />
+          <rect x="117" y="21" width="22" height="9" rx="4.5" fill="#0f172a" />
+          <rect x="122" y="23.5" width="12" height="3.5" rx="1.75" fill="#2dd4bf" />
+
+          <!-- Main Hatchback Car Body (Teal/Cyan) -->
+          <path d="M 32 95 C 28 80 34 62 50 54 L 74 36 C 88 28 112 26 138 28 C 166 30 184 44 198 60 L 222 68 C 234 72 240 82 238 96 C 237 104 230 109 220 109 L 42 109 C 34 109 32 103 32 95 Z" fill="#14b8a6" />
+
+          <!-- Subtle Body Highlight -->
+          <path d="M 76 38 C 90 31 112 29 137 31 C 162 33 179 44 192 58 L 198 60 C 184 44 166 30 138 28 C 112 26 88 28 74 36 L 50 54 L 58 52 L 76 38 Z" fill="#5eead4" fill-opacity="0.55" />
+
+          <!-- Lower Body Accent Trim -->
+          <path d="M 34 97 L 236 97 C 235 104 229 109 220 109 L 42 109 C 35 109 34 103 34 97 Z" fill="#0d9488" />
+
+          <!-- Windows -->
+          <!-- Rear Window -->
+          <path d="M 65 56 L 82 40 C 89 35 98 34 106 34 L 106 60 L 65 60 Z" fill="#e2e8f0" />
+          <!-- Front Windshield / Side Window -->
+          <path d="M 114 34 L 138 35 C 158 37 174 47 185 60 L 114 60 Z" fill="#f1f5f9" />
+          <!-- Window Glass Reflection -->
+          <path d="M 124 35 L 140 36 L 128 60 L 116 60 Z" fill="#ffffff" fill-opacity="0.7" />
+          <!-- Window Pillar -->
+          <rect x="106" y="34" width="8" height="26" fill="#0f172a" />
+
+          <!-- Side Mirror -->
+          <path d="M 176 58 C 181 55 188 57 188 62 C 188 65 182 66 177 65 Z" fill="#0f766e" />
+
+          <!-- Door Handle -->
+          <rect x="118" y="69" width="16" height="4" rx="2" fill="#0f766e" />
+
+          <!-- Headlight (Right / Front) -->
+          <path d="M 225 72 C 232 74 236 79 236 85 L 224 85 C 221 85 219 82 220 79 L 222 74 C 222.5 72.5 223.8 71.8 225 72 Z" fill="#fef08a" />
+          <!-- Taillight (Left / Rear) -->
+          <rect x="30" y="72" width="8" height="14" rx="3" fill="#f43f5e" />
+
+          <!-- Rear Wheel -->
+          <g transform="translate(76, 106)">
+            <circle cx="0" cy="0" r="20" fill="#0f172a" />
+            <circle cx="0" cy="0" r="12" fill="#cbd5e1" />
+            <circle cx="0" cy="0" r="5" fill="#475569" />
+          </g>
+
+          <!-- Front Wheel -->
+          <g transform="translate(192, 106)">
+            <circle cx="0" cy="0" r="20" fill="#0f172a" />
+            <circle cx="0" cy="0" r="12" fill="#cbd5e1" />
+            <circle cx="0" cy="0" r="5" fill="#475569" />
+          </g>
+        </svg>
+        <span class="car-click-hint">اضغط للشرح: AI Agent</span>
+      </div>
+
+      <!-- 1. AI Agent (Directly Below Car) -->
+      <div id="slot-agent" class="concept-slot" style="left: 410px; top: 492px; width: 280px; height: 92px; --slot-accent: #0d9488; --slot-bg: #f0fdfa; --slot-ring: rgba(13, 148, 136, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('agent')" aria-label="إظهار AI Agent">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">AI Agent</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('agent')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'agent')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+              </div>
+              <span class="card-en-term">AI Agent</span>
+            </div>
+            <span class="card-ar-title">الوكيل الذكي</span>
+          </div>
+          <p class="card-desc">السيارة ذاتية القيادة التي تنفّذ المهمة تلقائيًا.</p>
+        </div>
+      </div>
+
+      <!-- 2. Trigger (Left of Car) -->
+      <div id="slot-trigger" class="concept-slot" style="left: 64px; top: 315px; width: 226px; height: 100px; --slot-accent: #059669; --slot-bg: #ecfdf5; --slot-ring: rgba(5, 150, 105, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('trigger')" aria-label="إظهار Trigger">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">Trigger</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('trigger')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'trigger')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <span class="card-en-term">Trigger</span>
+            </div>
+            <span class="card-ar-title">نقطة البداية</span>
+          </div>
+          <p class="card-desc">المدخلات التي تُطلق العمل (كطلب الراكب أو رسالة العميل).</p>
+        </div>
+      </div>
+
+      <!-- 3. Action (Right / Front of Car) -->
+      <div id="slot-action" class="concept-slot" style="left: 916px; top: 348px; width: 294px; height: 100px; --slot-accent: #2563eb; --slot-bg: #eff6ff; --slot-ring: rgba(37, 99, 235, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('action')" aria-label="إظهار Action">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">Action</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('action')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'action')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+              </div>
+              <span class="card-en-term">Action</span>
+            </div>
+            <span class="card-ar-title">نقطة النهاية</span>
+          </div>
+          <p class="card-desc">المخرجات والنتيجة المطلوبة (كوصول الراكب أو حفظ الطلب).</p>
+        </div>
+      </div>
+
+      <!-- 4. Memory (Top-Left of Car) -->
+      <div id="slot-memory" class="concept-slot" style="left: 138px; top: 120px; width: 244px; height: 98px; --slot-accent: #7c3aed; --slot-bg: #f5f3ff; --slot-ring: rgba(124, 58, 237, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('memory')" aria-label="إظهار Memory">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">Memory</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('memory')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'memory')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              </div>
+              <span class="card-en-term">Memory</span>
+            </div>
+            <span class="card-ar-title">الذاكرة</span>
+          </div>
+          <p class="card-desc">تحفظ بيانات الرحلات السابقة للرجوع إليها عند الحاجة.</p>
+        </div>
+      </div>
+
+      <!-- 5. Tools (Top-Center of Car) -->
+      <div id="slot-tools" class="concept-slot" style="left: 422px; top: 112px; width: 256px; height: 98px; --slot-accent: #d97706; --slot-bg: #fffbeb; --slot-ring: rgba(217, 119, 6, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('tools')" aria-label="إظهار Tools">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">Tools</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('tools')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'tools')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              </div>
+              <span class="card-en-term">Tools</span>
+            </div>
+            <span class="card-ar-title">الأدوات</span>
+          </div>
+          <p class="card-desc">وسائل مساعدة للتنفيذ (كالوقود والمكابح أو الأكواد البرمجية).</p>
+        </div>
+      </div>
+
+      <!-- 6. LLM (Top-Right of Car) -->
+      <div id="slot-llm" class="concept-slot" style="left: 716px; top: 132px; width: 230px; height: 108px; --slot-accent: #4f46e5; --slot-bg: #eef2ff; --slot-ring: rgba(79, 70, 229, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('llm')" aria-label="إظهار LLM">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">LLM</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('llm')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'llm')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 2 5.24A4 4 0 0 1 15 19h-1v3h-4v-3H9a4 4 0 0 1-3-6.76A3 3 0 0 1 8 7V6a4 4 0 0 1 4-4z"/></svg>
+              </div>
+              <span class="card-en-term">LLM</span>
+            </div>
+            <span class="card-ar-title">العقل المفكر</span>
+          </div>
+          <p class="card-desc">نموذج الذكاء الاصطناعي (مثل ChatGPT أو Gemini) لتوجيه المسار.</p>
+        </div>
+      </div>
+
+      <!-- 7. API (Upper Branch from LLM) -->
+      <div id="slot-api" class="concept-slot" style="left: 998px; top: 104px; width: 220px; height: 96px; --slot-accent: #4338ca; --slot-bg: #eef2ff; --slot-ring: rgba(67, 56, 202, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('api')" aria-label="إظهار API">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">API</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('api')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'api')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <span class="card-en-term">API</span>
+            </div>
+            <span class="card-ar-title">حق الانتفاع</span>
+          </div>
+          <p class="card-desc">صلاحية استخدام النموذج والدفع حسب الاستهلاك (Tokens).</p>
+        </div>
+      </div>
+
+      <!-- 8. Credentials (Lower Branch from LLM) -->
+      <div id="slot-credentials" class="concept-slot" style="left: 998px; top: 212px; width: 220px; height: 96px; --slot-accent: #3730a3; --slot-bg: #eef2ff; --slot-ring: rgba(55, 48, 163, 0.22);">
+        <button class="hotspot-btn" onclick="revealConcept('credentials')" aria-label="إظهار Credentials">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">Credentials</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('credentials')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'credentials')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              </div>
+              <span class="card-en-term">Credentials</span>
+            </div>
+            <span class="card-ar-title">مفتاح الدخول</span>
+          </div>
+          <p class="card-desc">اسم المستخدم وكلمة المرور لتشغيل الخدمة بأمان.</p>
+        </div>
+      </div>
+
+      <!-- 9. Workflow (Bottom Center of Enclosing Frame) -->
+      <div id="slot-workflow" class="concept-slot" style="left: 365px; top: 594px; width: 550px; height: 58px; --slot-accent: #0f766e; --slot-bg: #ccfbf1; --slot-ring: rgba(15, 118, 110, 0.24);">
+        <button class="hotspot-btn" onclick="revealConcept('workflow')" aria-label="إظهار Workflow">
+          <span class="hotspot-plus">+</span>
+          <span class="hotspot-hint">Workflow</span>
+        </button>
+        <div class="concept-card" onclick="toggleFocus('workflow')">
+          <button class="card-hide-btn" onclick="hideConcept(event, 'workflow')" title="إخفاء">×</button>
+          <div class="card-top-row">
+            <div class="card-en-group">
+              <div class="card-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h6a3 3 0 0 1 3 3v6"/></svg>
+              </div>
+              <span class="card-en-term">Workflow</span>
+            </div>
+            <span class="card-ar-title">سير العمل الكامل</span>
+          </div>
+          <p class="card-desc">المنظومة المتكاملة التي تربط جميع العناصر تلقائيًا.</p>
+        </div>
+      </div>
+
+      <!-- Discreet Floating Presentation Controls -->
+      <nav class="control-bar" aria-label="أدوات التحكم بالعرض">
+        <span id="step-counter" class="step-counter">0 / 9</span>
+        <div class="ctrl-divider"></div>
+        <button class="ctrl-btn" onclick="stepBackward()" title="السابق (سهم يسار)">السابق</button>
+        <button class="ctrl-btn primary" onclick="stepForward()" title="التالي (مسافة أو سهم يمين)">التالي</button>
+        <div class="ctrl-divider"></div>
+        <button class="ctrl-btn" onclick="revealAll()" title="إظهار الكل (A)">إظهار الكل</button>
+        <button class="ctrl-btn" onclick="resetSlide()" title="إعادة ضبط (R)">إعادة ضبط</button>
+        <div class="ctrl-divider"></div>
+        <button class="ctrl-btn" onclick="toggleFullscreen()" title="ملء الشاشة (F)">ملء الشاشة</button>
+      </nav>
+
+      <!-- Subtle Keyboard Hint -->
+      <div class="kbd-hint">
+        <span>التحكم بالكيبورد:</span>
+        <span class="kbd-key">Space</span>
+        <span>التالي</span>
+        <span class="kbd-key">R</span>
+        <span>إعادة</span>
+        <span class="kbd-key">F</span>
+        <span>ملء الشاشة</span>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Logical storytelling order for step-by-step presentation
+    const STEP_ORDER = [
+      'agent',
+      'llm',
+      'api',
+      'credentials',
+      'trigger',
+      'action',
+      'tools',
+      'memory',
+      'workflow'
+    ];
+
+    const revealedSet = new Set();
+    const revealHistory = [];
+    let focusedId = null;
+
+    // Initialize SVG arrow stroke-dasharray based on actual path length
+    function initArrows() {
+      document.querySelectorAll('.arrow-path').forEach((path) => {
+        const len = path.getTotalLength();
+        path.style.strokeDasharray = `${len}`;
+        path.style.strokeDashoffset = `${len}`;
+      });
+    }
+
+    // Scale the 1280x720 stage cleanly to fit any viewport
+    function scaleStage() {
+      const stage = document.getElementById('slide-stage');
+      const pad = document.fullscreenElement ? 0 : 24;
+      const availW = Math.max(320, window.innerWidth - pad);
+      const availH = Math.max(180, window.innerHeight - pad);
+      const scale = Math.min(availW / 1280, availH / 720);
+      stage.style.transform = `scale(${scale})`;
+    }
+
+    // Update UI visual state (cards, arrows, car, spotlight, counter)
+    function syncUI() {
+      const counterEl = document.getElementById('step-counter');
+      counterEl.textContent = `${revealedSet.size} / ${STEP_ORDER.length}`;
+
+      const carEl = document.getElementById('car-container');
+      carEl.classList.toggle('revealed', revealedSet.has('agent'));
+      carEl.classList.toggle('focused', focusedId === 'agent');
+
+      const frameEl = document.getElementById('workflow-frame-rect');
+      frameEl.classList.toggle('visible', revealedSet.has('workflow'));
+      frameEl.classList.toggle('dimmed', Boolean(focusedId && focusedId !== 'workflow' && revealedSet.has('workflow')));
+
+      STEP_ORDER.forEach((id) => {
+        const slot = document.getElementById(`slot-${id}`);
+        const arrow = document.getElementById(`arrow-${id}`);
+        const isRevealed = revealedSet.has(id);
+        const isFocused = focusedId === id;
+        const isDimmed = Boolean(focusedId && !isFocused && isRevealed);
+
+        if (slot) {
+          slot.classList.toggle('revealed', isRevealed);
+          slot.classList.toggle('focused', isFocused);
+          slot.classList.toggle('dimmed', isDimmed);
+        }
+
+        if (arrow) {
+          arrow.classList.toggle('visible', isRevealed);
+          arrow.classList.toggle('dimmed', isDimmed);
+        }
+      });
+    }
+
+    // Reveal a specific concept and focus it
+    function revealConcept(id) {
+      if (!revealedSet.has(id)) {
+        revealedSet.add(id);
+        revealHistory.push(id);
+      }
+      focusedId = id;
+      syncUI();
+    }
+
+    // Clicking the central car reveals or focuses AI Agent
+    function handleCarClick() {
+      if (!revealedSet.has('agent')) {
+        revealConcept('agent');
+      } else {
+        toggleFocus('agent');
+      }
+    }
+
+    // Toggle spotlight focus on an already revealed card
+    function toggleFocus(id) {
+      if (!revealedSet.has(id)) return;
+      focusedId = focusedId === id ? null : id;
+      syncUI();
+    }
+
+    // Hide a single concept via its discreet close button
+    function hideConcept(event, id) {
+      event.stopPropagation();
+      revealedSet.delete(id);
+      const idx = revealHistory.lastIndexOf(id);
+      if (idx !== -1) revealHistory.splice(idx, 1);
+      if (focusedId === id) focusedId = null;
+      syncUI();
+    }
+
+    // Step forward in logical order
+    function stepForward() {
+      const nextId = STEP_ORDER.find((id) => !revealedSet.has(id));
+      if (nextId) {
+        revealConcept(nextId);
+      } else {
+        // Clear focus if all are revealed
+        focusedId = null;
+        syncUI();
+      }
+    }
+
+    // Step backward (hide most recently revealed item)
+    function stepBackward() {
+      if (revealHistory.length === 0) return;
+      const lastId = revealHistory.pop();
+      revealedSet.delete(lastId);
+      focusedId = revealHistory.length > 0 ? revealHistory[revealHistory.length - 1] : null;
+      syncUI();
+    }
+
+    // Reveal all concepts at once
+    function revealAll() {
+      STEP_ORDER.forEach((id) => {
+        if (!revealedSet.has(id)) {
+          revealedSet.add(id);
+          revealHistory.push(id);
+        }
+      });
+      focusedId = null;
+      syncUI();
+    }
+
+    // Reset slide to initial clean state
+    function resetSlide() {
+      revealedSet.clear();
+      revealHistory.length = 0;
+      focusedId = null;
+      syncUI();
+    }
+
+    // Toggle browser fullscreen mode
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen();
+        }
+      } catch (err) {
+        console.warn('Fullscreen not supported in this context:', err);
+      }
+    }
+
+    // Keyboard presentation shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+      switch (e.key) {
+        case ' ':
+        case 'ArrowRight':
+        case 'ArrowDown':
+          e.preventDefault();
+          stepForward();
+          break;
+        case 'ArrowLeft':
+        case 'ArrowUp':
+          e.preventDefault();
+          stepBackward();
+          break;
+        case 'r':
+        case 'R':
+          resetSlide();
+          break;
+        case 'a':
+        case 'A':
+          revealAll();
+          break;
+        case 'f':
+        case 'F':
+          toggleFullscreen();
+          break;
+        case 'Escape':
+          if (focusedId) {
+            focusedId = null;
+            syncUI();
+          }
+          break;
+      }
+    });
+
+    window.addEventListener('resize', scaleStage);
+    document.addEventListener('fullscreenchange', scaleStage);
+
+    window.onload = function () {
+      initArrows();
+      scaleStage();
+      syncUI();
+    };
+  </script>
+</body>
+</html>
